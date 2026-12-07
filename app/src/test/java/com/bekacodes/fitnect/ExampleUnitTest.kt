@@ -1,4 +1,4 @@
-package com.bekacodes.fitnext
+package com.bekacodes.fitnect
 
 import org.junit.Test
 
