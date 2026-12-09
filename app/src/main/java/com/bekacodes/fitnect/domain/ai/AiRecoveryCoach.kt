@@ -2,9 +2,9 @@ package com.bekacodes.fitnect.domain.ai
 
 import com.bekacodes.fitnect.ui.WorkoutExerciseUiModel
 
-class AiRecoveryCoach {
+open class AiRecoveryCoach {
 
-    fun generatePlan(prompt: String, readinessScore: Int): AdaptedWorkoutPlan {
+    open fun generatePlan(prompt: String, readinessScore: Int): AdaptedWorkoutPlan {
         val lower = prompt.lowercase()
         val durationMin = Regex("""(\d{2})\s*(?:min|m\b)""")
             .find(lower)

@@ -1,23 +1,28 @@
 package com.bekacodes.fitnect.ui
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.bekacodes.fitnect.data.BleHeartRateEngine
+import com.bekacodes.fitnect.data.HeartRateTelemetrySource
+import com.bekacodes.fitnect.data.HealthConnectRepository
 import com.bekacodes.fitnect.data.local.FitNectDao
 import com.bekacodes.fitnect.data.local.WorkoutSessionEntity
 import com.bekacodes.fitnect.domain.ai.AiRecoveryCoach
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.util.UUID
+import javax.inject.Inject
 
-class FitNectViewModel(
+@HiltViewModel
+class FitNectViewModel @Inject constructor(
     private val dao: FitNectDao,
-    private val bleEngine: BleHeartRateEngine = BleHeartRateEngine(),
-    private val aiCoach: AiRecoveryCoach = AiRecoveryCoach()
+    private val telemetrySource: HeartRateTelemetrySource,
+    private val aiCoach: AiRecoveryCoach,
+    private val healthConnectRepository: HealthConnectRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FitNectUiState())
@@ -38,7 +43,7 @@ class FitNectViewModel(
 
         // 2. Collect 1 Hz BLE GATT 0x180D Heart-Rate Measurement notifications
         viewModelScope.launch {
-            bleEngine.observeHeartRateStream(
+            telemetrySource.observeHeartRateStream(
                 isConnectedProvider = { _uiState.value.bleStatus == BleSensorStatus.CONNECTED },
                 isPausedProvider = { _uiState.value.isSessionPaused }
             ).collect { reading ->
@@ -163,7 +168,18 @@ class FitNectViewModel(
             snapshot.currentBpm
         }
 
+        val endTime = Instant.now()
+        val startTime = endTime.minusSeconds(snapshot.elapsedSeconds.toLong().coerceAtLeast(1L))
+
         viewModelScope.launch {
+            val hcSuccess = healthConnectRepository.writeWorkoutSession(
+                title = snapshot.workoutPlanTitle,
+                startTime = startTime,
+                endTime = endTime,
+                avgBpm = avgBpm,
+                caloriesKcal = snapshot.activeCaloriesKcal
+            )
+
             dao.insertSession(
                 WorkoutSessionEntity(
                     id = "sess_${UUID.randomUUID().toString().take(8)}",
@@ -172,7 +188,7 @@ class FitNectViewModel(
                     avgBpm = avgBpm,
                     peakBpm = sessionPeakBpm,
                     caloriesKcal = snapshot.activeCaloriesKcal,
-                    syncedToHealthConnect = true
+                    syncedToHealthConnect = hcSuccess
                 )
             )
 
@@ -189,19 +205,13 @@ class FitNectViewModel(
                     isSessionPaused = true,
                     isForegroundServiceActive = false,
                     isHealthConnectSynced = true,
-                    statusBanner = "✓ Exported ${snapshot.formattedElapsed} (${snapshot.activeCaloriesKcal} kcal, Avg $avgBpm BPM) to Room & Health Connect"
+                    statusBanner = if (hcSuccess) {
+                        "✓ Exported ${snapshot.formattedElapsed} (${snapshot.activeCaloriesKcal} kcal, Avg $avgBpm BPM) to Room & Health Connect"
+                    } else {
+                        "✓ Logged ${snapshot.formattedElapsed} (${snapshot.activeCaloriesKcal} kcal, Avg $avgBpm BPM) to Room (Health Connect fallback)"
+                    }
                 )
             }
         }
-    }
-
-    companion object {
-        fun provideFactory(dao: FitNectDao): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return FitNectViewModel(dao) as T
-                }
-            }
     }
 }

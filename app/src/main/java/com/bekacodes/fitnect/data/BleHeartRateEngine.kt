@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 
-class BleHeartRateEngine {
+open class BleHeartRateEngine {
 
     /**
      * Decodes a Bluetooth SIG GATT Heart Rate Measurement characteristic (UUID 0x2A37) payload.
@@ -68,7 +68,7 @@ class BleHeartRateEngine {
      * Emits 1 Hz simulated Polar H10 GATT 0x2A37 packets routed through [decodeHeartRatePacket].
      * Responds dynamically to active vs. paused workout states.
      */
-    fun observeHeartRateStream(
+    open fun observeHeartRateStream(
         isConnectedProvider: () -> Boolean,
         isPausedProvider: () -> Boolean
     ): Flow<BleHeartRateReading> = flow {

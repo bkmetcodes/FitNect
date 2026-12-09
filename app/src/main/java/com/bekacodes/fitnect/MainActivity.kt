@@ -8,18 +8,16 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bekacodes.fitnect.data.local.FitNectDatabase
 import com.bekacodes.fitnect.service.WorkoutForegroundService
 import com.bekacodes.fitnect.ui.FitNectScreen
 import com.bekacodes.fitnect.ui.FitNectViewModel
 import com.bekacodes.fitnect.ui.theme.FitNectTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val database by lazy { FitNectDatabase.getInstance(applicationContext) }
-    private val viewModel: FitNectViewModel by viewModels {
-        FitNectViewModel.provideFactory(database.dao())
-    }
+    private val viewModel: FitNectViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
