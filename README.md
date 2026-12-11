@@ -3,8 +3,7 @@
 A connected fitness & wearable biometrics Android application built with **Kotlin**, **Jetpack Compose (`Canvas`)**, **Clean Architecture (MVI)**, **Bluetooth Low Energy (BLE GATT `0x180D`)**, **Android 14+ Health `ForegroundService`**, **Room SQLite**, and an **AI Injury-Aware Recovery Coach**.
 
 <p align="center">
-  <!-- Paste your GitHub issue-uploaded GIF or screenshot URL here -->
-  <img src="https://github.com/user-attachments/assets/YOUR-FITNECT-GIF-ID-HERE" alt="FitNect Demo" width="320"/>
+  <img width="634" height="1342" alt="ezgif com-video-to-gif-converter" src="https://github.com/user-attachments/assets/5d8575a8-9849-451e-8b17-18b8087e7e7b" />
 </p>
 
 ---
